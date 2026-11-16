@@ -5,6 +5,10 @@ import path from 'node:path';
 import os from 'node:os';
 
 const args = process.argv.slice(2);
+if (args.includes('--version') || args.includes('-v')) {
+  console.log(JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version);
+  process.exit(0);
+}
 const noTranslation = args.includes('--no-translation');
 const extract = args.includes('--extract');
 // --size=XxY (envelope), --size=Xx (width only), --size=xY (height only); --width=X / --height=Y are aliases
@@ -248,8 +252,24 @@ async function prepare(page) {
     const kill = () => document.querySelectorAll('aside').forEach(e => {
       if (getComputedStyle(e).position === 'fixed' && /Continue to X|See all the replies/.test(e.innerText)) e.remove();
     });
-    kill();
-    new MutationObserver(kill).observe(document.body, { childList: true, subtree: true });
+    // sticky "Post" header (back arrow) would cover the top of a tall tweet
+    const header = () => {
+      let e = document.querySelector('[data-testid="app-bar-back"]');
+      while (e && e !== document.body && !/sticky|fixed/.test(getComputedStyle(e).position)) e = e.parentElement;
+      if (e && e !== document.body) e.style.setProperty('display', 'none', 'important');
+    };
+    // "Show translation" prompt of untranslated foreign-language tweets: hide its whole row
+    const prompt = () => {
+      const el = [...document.querySelectorAll('article [role="button"], article button, article a')]
+        .find(e => e.innerText?.trim() === 'Show translation');
+      if (!el) return;
+      let row = el;
+      while (row.parentElement && row.parentElement.tagName !== 'ARTICLE' && row.parentElement.innerText.trim().length < 'Show translation'.length + 2) row = row.parentElement;
+      row.style.setProperty('display', 'none', 'important');
+    };
+    const kill2 = () => { kill(); header(); prompt(); };
+    kill2();
+    new MutationObserver(kill2).observe(document.body, { childList: true, subtree: true });
   });
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => [...document.querySelectorAll('article img')].every(i => i.complete), null, { timeout: 15000 }).catch(() => {});

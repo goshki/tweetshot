@@ -146,8 +146,7 @@ tweetext  [--size=X|XxY|--width=X|--height=Y] <tweet-url> [outdir]     # = tweet
 | `--border=PX` | `16` | Padding around the tweet capture, in CSS px (screenshots are 2x, so 16 gives 32 image px). `0` disables it. Ignored with `--extract`. |
 | `--border-color=#RRGGBB` | `#FFFFFF` | Padding color, 6-digit hex (the `#` is optional). Quote it if your shell treats `#` specially. |
 | `--no-translation` | off | Always revert X's auto-translation, whatever the language. |
-
-## Examples
+| `--version`, `-v` | | Print the tool version (from `package.json`) and exit. |
 
 **`--extract`** downloads every media item of the main tweet (not the quoted tweet) via the syndication endpoint. No browser or login is used. Images are saved in original size (`?name=orig`), videos/GIFs as the highest-bitrate MP4 (with audio; HLS via ffmpeg if no MP4 exists). Files are named `<tweet-id>-<n>.<ext>`. It fails with "no media found" for text-only or unavailable tweets.
 
@@ -216,6 +215,8 @@ X uses obfuscated class names, so the script relies on `data-testid` values, rol
 - Media ids in MP4 URLs matching `(amplify_video|ext_tw_video)/<id>/` (`videoSources`). Other paths, such as GIFs under `tweet_video`, are not matched.
 - Gallery detection: a `div` with `overflow-x: auto|scroll`, `scrollWidth > clientWidth` and 2+ children (`galleryInfo`).
 - The logged-out bottom bar: a fixed `aside` containing "Continue to X" / "See all the replies" (`prepare`).
+- The sticky "Post" header with the back arrow (`prepare`): found via `[data-testid="app-bar-back"]`, then its nearest `sticky`/`fixed` ancestor is hidden. It covers the top of tall tweets otherwise.
+- The "Show translation" row of untranslated foreign-language tweets (`prepare`): the element whose text is exactly "Show translation" is hidden together with its icon row.
 - The `HIDE` selectors (`BottomBar`, `sheetDialog`, `cookieBanner`).
 - The "Refuse non-essential cookies" button name (`prepare`).
 - The syndication endpoint and its token formula (`videoSources`).
@@ -231,6 +232,13 @@ TWEETSHOT_HEADED=1 tweetshot https://x.com/RetroMemoriesHQ/status/21196182255248
 ```zsh
 cd ~/.tweetshot && npm i playwright@latest && npx playwright install ffmpeg
 ```
+
+## Versioning and changelog
+
+Semantic versioning, kept in `package.json` (`tweetshot --version`). Bump it with `npm version <patch|minor|major> --no-git-tag-version` (updates `package-lock.json` too), add an entry below, commit, and tag `vX.Y.Z`. Patch = fixes for X markup changes, minor = new options/features, major = breaking CLI changes.
+
+- **1.0.1**: hide the sticky "Post" header (back arrow) and the "Show translation" row; GIF support; video carousel (unified card) support; restart autoplaying logged-out videos from 0.
+- **1.0.0**: baseline: screenshots, video and gallery recording, `--extract`, `--size`/`--width`/`--height`, `--border`/`--border-color`, throwaway browser contexts, `auth.json` login.
 
 ## Known limitations and ideas
 

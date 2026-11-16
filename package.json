@@ -1,5 +1,8 @@
 {
   "dependencies": {
     "playwright": "^1.65.0"
-  }
+  },
+  "name": "tweetshot",
+  "version": "1.0.1",
+  "private": true
 }
