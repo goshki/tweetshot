@@ -267,11 +267,27 @@ async function prepare(page) {
       while (row.parentElement && row.parentElement.tagName !== 'ARTICLE' && row.parentElement.innerText.trim().length < 'Show translation'.length + 2) row = row.parentElement;
       row.style.setProperty('display', 'none', 'important');
     };
-    const kill2 = () => { kill(); header(); prompt(); };
+    // inline reply composer (avatar, "Post your reply", Reply button): hide the widest ancestor that holds no tweet content
+    const composer = () => {
+      const seeds = [...document.querySelectorAll('[data-testid="tweetTextarea_0"], [data-testid="inline_reply_offscreen"], [data-testid="tweetButtonInline"], [data-testid="tweetTextarea_0_label"]')];
+      for (const e of document.querySelectorAll('article *')) {
+        if (e.children.length === 0 && e.textContent.trim() === 'Post your reply') seeds.push(e);
+        else if (e.getAttribute('placeholder') === 'Post your reply' || e.getAttribute('aria-label') === 'Post text') seeds.push(e);
+      }
+      for (const seed of seeds) {
+        let row = seed;
+        while (row.parentElement && row.parentElement.tagName !== 'ARTICLE' && row.parentElement !== document.body &&
+          !row.parentElement.querySelector('[data-testid="tweetText"], [data-testid="User-Name"], [role="group"], time')) row = row.parentElement;
+        row.style.setProperty('display', 'none', 'important');
+      }
+    };
+    const kill2 = () => { kill(); header(); prompt(); composer(); };
     kill2();
     new MutationObserver(kill2).observe(document.body, { childList: true, subtree: true });
   });
   await page.keyboard.press('Escape');
+  // earlier clicks (cookie banner, "Show original") leave the pointer over the tweet, which triggers hover colors; park it in the corner
+  await page.mouse.move(0, 0);
   await page.waitForFunction(() => [...document.querySelectorAll('article img')].every(i => i.complete), null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(1000);
   return art;

@@ -4,6 +4,9 @@ auth.json
 # Dependencies
 node_modules/
 
+# IDE files
+.idea/
+
 # Debug output and OS files
 tweetshot-debug.png
 .DS_Store
